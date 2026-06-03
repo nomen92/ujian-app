@@ -44,3 +44,31 @@ Stage Summary:
 - Admin can see all attempt history with scores in the detail dialog
 - Students see "Percobaan ke-X" badge when they have been reopened
 - Three admin actions available: Detail (view answers), Buka Ulang (reopen for retake), Reset (delete all data)
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Deploy app to Vercel with Turso cloud database
+
+Work Log:
+- Identified SQLite incompatibility with Vercel serverless architecture
+- Chose Turso as cloud SQLite database (compatible with Prisma)
+- Installed @prisma/adapter-libsql@6 and @libsql/client packages
+- Updated src/lib/db.ts to auto-detect Turso vs local SQLite
+- Updated next.config.ts: removed output:standalone, added serverExternalPackages
+- Updated prisma/schema.prisma: added schemaEngineDriverAdapters preview feature
+- Updated vercel.json: simplified build command
+- Fixed adapter version mismatch (7.x vs 6.x Prisma compatibility)
+- Created scripts/setup-turso.ts for Turso database setup and data seeding
+- Successfully pushed schema and seeded 80 questions + 14 students to Turso
+- Verified Next.js build works with Turso configuration
+- Created push-to-github.sh script for easy deployment
+- Cleaned up .gitignore to exclude db files, examples, mini-services, etc.
+- Created .env.example for documentation
+
+Stage Summary:
+- Turso cloud database fully configured and seeded with all data
+- App code updated to support both local SQLite and Turso cloud
+- Build verified working with Turso configuration
+- GitHub push requires user's Personal Access Token (script provided)
+- Vercel deployment ready once code is pushed to GitHub
