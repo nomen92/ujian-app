@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { getExamQuestionById, updateExamQuestion } from '@/lib/db-turso';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -9,22 +9,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Data tidak lengkap' }, { status: 400 });
     }
 
-    const eq = await db.examQuestion.findFirst({
-      where: { id: examQuestionId, studentId },
-    });
+    const eq = await getExamQuestionById(examQuestionId, studentId);
 
     if (!eq) {
       return NextResponse.json({ error: 'Soal tidak ditemukan' }, { status: 404 });
     }
 
-    await db.examQuestion.update({
-      where: { id: examQuestionId },
-      data: {
-        studentAnswer: answer,
-        answered: true,
-        isOpened: true,
-        openedAt: eq.openedAt || new Date(),
-      },
+    await updateExamQuestion(examQuestionId, {
+      studentAnswer: answer,
+      answered: true,
+      isOpened: true,
+      openedAt: eq.openedAt ? new Date(eq.openedAt) : new Date(),
     });
 
     return NextResponse.json({ success: true });

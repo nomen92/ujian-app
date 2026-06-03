@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { getStudentById, getAllQuestions, getExamQuestions, createExamQuestion, updateStudent, getExamConfig } from '@/lib/db-turso';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Student ID diperlukan' }, { status: 400 });
     }
 
-    const student = await db.student.findUnique({ where: { id: studentId } });
+    const student = await getStudentById(studentId);
     if (!student) {
       return NextResponse.json({ error: 'Siswa tidak ditemukan' }, { status: 404 });
     }
@@ -22,17 +22,14 @@ export async function POST(request: Request) {
 
     // If exam already started (current attempt), return existing data for this attempt
     if (student.examStarted) {
-      const examQuestions = await db.examQuestion.findMany({
-        where: { studentId, attempt },
-        include: { question: true },
-        orderBy: { orderIndex: 'asc' },
-      });
-
-      const config = await db.examConfig.findFirst();
+      const examQuestions = await getExamQuestions(studentId, attempt);
+      const config = await getExamConfig();
 
       // Calculate remaining time
       const now = new Date();
-      const elapsedSeconds = Math.floor((now.getTime() - student.startedAt!.getTime()) / 1000);
+      const elapsedSeconds = student.startedAt
+        ? Math.floor((now.getTime() - new Date(student.startedAt).getTime()) / 1000)
+        : 0;
       const totalSeconds = (config?.durationMinutes || 90) * 60;
       const timeRemaining = Math.max(0, (student.timeRemaining || totalSeconds) - elapsedSeconds);
 
@@ -69,12 +66,12 @@ export async function POST(request: Request) {
     }
 
     // Get config
-    const config = await db.examConfig.findFirst();
+    const config = await getExamConfig();
     const totalQuestions = config?.totalQuestions || 50;
 
     // Randomly select 50 questions from 80
-    const allQuestions = await db.question.findMany();
-    const shuffled = allQuestions.sort(() => Math.random() - 0.5);
+    const allQuestions = await getAllQuestions();
+    const shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
     const selected = shuffled.slice(0, totalQuestions);
 
     // Create exam questions with shuffled options for this attempt
@@ -86,21 +83,22 @@ export async function POST(request: Request) {
       const shuffledLabels = [...optionLabels].sort(() => Math.random() - 0.5);
       const optionOrder = JSON.stringify(shuffledLabels);
 
-      const eq = await db.examQuestion.create({
-        data: {
-          studentId,
-          questionId: q.id,
-          orderIndex: i + 1,
-          attempt,
-          optionOrder,
-          isOpened: false,
-          answered: false,
-        },
+      const eqId = crypto.randomUUID();
+
+      await createExamQuestion({
+        id: eqId,
+        studentId,
+        questionId: q.id,
+        orderIndex: i + 1,
+        attempt,
+        optionOrder,
+        isOpened: false,
+        answered: false,
       });
 
       examQuestions.push({
-        id: eq.id,
-        orderIndex: eq.orderIndex,
+        id: eqId,
+        orderIndex: i + 1,
         optionOrder: shuffledLabels,
         isOpened: false,
         answered: false,
@@ -121,14 +119,11 @@ export async function POST(request: Request) {
     // Update student - mark exam as started
     const now = new Date();
     const totalSeconds = (config?.durationMinutes || 90) * 60;
-    await db.student.update({
-      where: { id: studentId },
-      data: {
-        examStarted: true,
-        startedAt: now,
-        timeRemaining: totalSeconds,
-        tabSwitches: 0,
-      },
+    await updateStudent(studentId, {
+      examStarted: true,
+      startedAt: now,
+      timeRemaining: totalSeconds,
+      tabSwitches: 0,
     });
 
     return NextResponse.json({

@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { incrementTabSwitches } from '@/lib/db-turso';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -9,10 +9,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Student ID diperlukan' }, { status: 400 });
     }
 
-    await db.student.update({
-      where: { id: studentId },
-      data: { tabSwitches: { increment: 1 } },
-    });
+    await incrementTabSwitches(studentId);
 
     return NextResponse.json({ success: true });
   } catch (error) {

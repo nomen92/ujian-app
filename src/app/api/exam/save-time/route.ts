@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { updateStudent } from '@/lib/db-turso';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -9,10 +9,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Student ID diperlukan' }, { status: 400 });
     }
 
-    await db.student.update({
-      where: { id: studentId },
-      data: { timeRemaining },
-    });
+    await updateStudent(studentId, { timeRemaining });
 
     return NextResponse.json({ success: true });
   } catch (error) {

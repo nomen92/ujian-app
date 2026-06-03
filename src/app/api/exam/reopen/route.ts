@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { getStudentById, updateStudent } from '@/lib/db-turso';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Student ID diperlukan' }, { status: 400 });
     }
 
-    const student = await db.student.findUnique({ where: { id: studentId } });
+    const student = await getStudentById(studentId);
     if (!student) {
       return NextResponse.json({ error: 'Siswa tidak ditemukan' }, { status: 404 });
     }
@@ -21,17 +21,14 @@ export async function POST(request: Request) {
     // Increment attempt counter and reset exam state
     const newAttempt = student.currentAttempt + 1;
 
-    await db.student.update({
-      where: { id: studentId },
-      data: {
-        currentAttempt: newAttempt,
-        examStarted: false,
-        examFinished: false,
-        startedAt: null,
-        finishedAt: null,
-        timeRemaining: null,
-        tabSwitches: 0,
-      },
+    await updateStudent(studentId, {
+      currentAttempt: newAttempt,
+      examStarted: false,
+      examFinished: false,
+      startedAt: null,
+      finishedAt: null,
+      timeRemaining: null,
+      tabSwitches: 0,
     });
 
     return NextResponse.json({

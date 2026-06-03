@@ -5,10 +5,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
-  serverExternalPackages: ['@libsql/client', '@prisma/adapter-libsql', 'better-sqlite3'],
-  experimental: {
-    serverComponentsExternalPackages: ['@libsql/client', '@prisma/adapter-libsql'],
-  },
+  serverExternalPackages: ['@libsql/client'],
 };
 
 export default nextConfig;

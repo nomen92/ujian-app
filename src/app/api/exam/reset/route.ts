@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { deleteExamQuestions, getStudentById, updateStudent } from '@/lib/db-turso';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -10,19 +10,16 @@ export async function POST(request: Request) {
     }
 
     // Delete all exam questions for this student
-    await db.examQuestion.deleteMany({ where: { studentId } });
+    await deleteExamQuestions(studentId);
 
     // Reset student state
-    await db.student.update({
-      where: { id: studentId },
-      data: {
-        examStarted: false,
-        examFinished: false,
-        startedAt: null,
-        finishedAt: null,
-        timeRemaining: null,
-        tabSwitches: 0,
-      },
+    await updateStudent(studentId, {
+      examStarted: false,
+      examFinished: false,
+      startedAt: null,
+      finishedAt: null,
+      timeRemaining: null,
+      tabSwitches: 0,
     });
 
     return NextResponse.json({ success: true });
