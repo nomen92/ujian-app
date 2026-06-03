@@ -7,21 +7,28 @@ const globalForPrisma = globalThis as unknown as {
 }
 
 function createPrismaClient() {
-  const databaseUrl = process.env.DATABASE_URL || 'file:./db/custom.db'
+  const databaseUrl = process.env.DATABASE_URL || ''
 
   // If using Turso (cloud), use the libsql adapter
-  if (databaseUrl.startsWith('libsql://') || databaseUrl.startsWith('http')) {
+  if (databaseUrl.startsWith('libsql://') || databaseUrl.startsWith('http://') || databaseUrl.startsWith('https://')) {
+    const authToken = process.env.TURSO_AUTH_TOKEN || ''
+
     const libsql = createClient({
       url: databaseUrl,
-      authToken: process.env.TURSO_AUTH_TOKEN,
+      authToken: authToken || undefined,
     })
     const adapter = new PrismaLibSQL(libsql)
     return new PrismaClient({ adapter })
   }
 
-  // Local development: use regular SQLite
+  // Local development: use regular SQLite file
+  const localUrl = databaseUrl.startsWith('file:') ? databaseUrl : 'file:./db/custom.db'
   return new PrismaClient({
-    log: ['query'],
+    datasources: {
+      db: {
+        url: localUrl,
+      },
+    },
   })
 }
 
