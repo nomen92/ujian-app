@@ -1,0 +1,68 @@
+// This is the PostgreSQL-compatible Prisma schema for Vercel deployment
+// When deploying to Vercel with Vercel Postgres, replace the contents of
+// prisma/schema.prisma with this file's contents, then set DATABASE_URL
+// to your Vercel Postgres connection string.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Question {
+  id         String @id @default(cuid())
+  no         Int
+  topik      String @default("")
+  level      String @default("")
+  soal       String
+  optionA    String
+  optionB    String
+  optionC    String
+  optionD    String
+  optionE    String
+  kunci      String
+  pembahasan String?
+  examQuestions ExamQuestion[]
+}
+
+model Student {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  examStarted    Boolean  @default(false)
+  examFinished   Boolean  @default(false)
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  timeRemaining  Int?
+  tabSwitches    Int      @default(0)
+  currentAttempt Int      @default(1)
+  examQuestions  ExamQuestion[]
+}
+
+model ExamQuestion {
+  id            String   @id @default(cuid())
+  studentId     String
+  questionId    String
+  orderIndex    Int
+  attempt       Int      @default(1)
+  optionOrder   String   // JSON: shuffled option labels
+  studentAnswer String?
+  openedAt      DateTime?
+  isOpened      Boolean  @default(false)
+  answered      Boolean  @default(false)
+
+  student  Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  question Question  @relation(fields: [questionId], references: [id])
+
+  @@unique([studentId, questionId, attempt])
+}
+
+model ExamConfig {
+  id           String @id @default(cuid())
+  totalQuestions Int
+  durationMinutes Int
+  minViewSeconds  Int
+  isActive     Boolean @default(true)
+}
